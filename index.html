@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي الـ 30 يوماً</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --primary: #38bdf8;
+            --success: #22c55e;
+            --gold: #facc15;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .progress-info {
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            color: var(--muted);
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 12px;
+            background: #334155;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--success));
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        @media (max-width: 500px) {
+            .grid {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 10px;
+            }
+        }
+
+        .circle {
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: #334155;
+            border: 3px solid #475569;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--muted);
+            cursor: not-allowed;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            user-select: none;
+            position: relative;
+        }
+
+        .circle span.label {
+            font-size: 0.65rem;
+            font-weight: 500;
+        }
+
+        /* اليوم المتاح حالياً */
+        .circle.active {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: var(--primary);
+            color: var(--text);
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        .circle.active:hover {
+            transform: scale(1.1);
+            background: var(--primary);
+            color: #0f172a;
+        }
+
+        /* اليوم المكتمل */
+        .circle.completed {
+            background: var(--success);
+            border-color: #4ade80;
+            color: #fff;
+            cursor: default;
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+        }
+
+        .circle.completed::after {
+            content: '✓';
+            font-size: 1.4rem;
+        }
+
+        .circle.completed .num,
+        .circle.completed .label {
+            display: none;
+        }
+
+        /* اليوم 30 المميز */
+        .circle.day-30 {
+            border-color: var(--gold);
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); }
+            70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid #475569;
+            color: var(--muted);
+            padding: 8px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            margin-top: 10px;
+        }
+
+        .reset-btn:hover {
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        /* النوافذ المنبثقة (Modal) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .modal {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 30px;
+            border-radius: 24px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+            transform: scale(0.9);
+            animation: popIn 0.3s forwards;
+        }
+
+        .modal h2 {
+            font-size: 1.6rem;
+            margin-bottom: 12px;
+            color: var(--gold);
+        }
+
+        .modal p {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            color: var(--text);
+            margin-bottom: 25px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-confirm {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .btn-confirm:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+        }
+
+        .btn-cancel {
+            background: #334155;
+            color: var(--text);
+        }
+
+        .btn-cancel:hover {
+            background: #475569;
+        }
+
+        /* تأثير النجوم المتساقطة */
+        .star {
+            position: fixed;
+            font-size: 24px;
+            pointer-events: none;
+            z-index: 999;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg) scale(0.5);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg) scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popIn {
+            to { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🚀 تحدي الإنجاز 30 يوماً</h1>
+        <div class="progress-info">
+            <span id="statusText">أنجزت 0 من 30 يوماً</span>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="grid" id="daysGrid"></div>
+
+        <button class="reset-btn" onclick="askReset()">إعادة ضبط التقدم من البداية</button>
+    </div>
+
+    <!-- نافذة التأكيد -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <h2>تأكيد الإنجاز 🎯</h2>
+            <p id="confirmText">هل أنت متأكد أنك أتممت مهام اليوم بنجاح؟</p>
+            <div class="modal-buttons">
+                <button class="btn btn-confirm" id="confirmYesBtn">نعم، أنجزته! ✓</button>
+                <button class="btn btn-cancel" onclick="closeModal('confirmModal')">تراجع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة التحفيز -->
+    <div class="modal-overlay" id="motivationModal">
+        <div class="modal">
+            <h2 id="motivationTitle">عمل رائع! 🌟</h2>
+            <p id="motivationText"></p>
+            <div class="modal-buttons">
+                <button class="btn btn-confirm" onclick="closeModal('motivationModal')">مستمر بقوة! 💪</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_DAYS = 30;
+        const STORAGE_KEY = 'challenge_30_days_progress';
+        let completedDays = parseInt(localStorage.getItem(STORAGE_KEY)) || 0;
+        let selectedDay = null;
+
+        const motivationalQuotes = [
+            "بداية قوية! الخطوة الأولى هي الأهم دائماً، استمر!",
+            "رائع جداً! الالتزام يصنع الفارق، يوم آخر من النجاح!",
+            "أنت تبني عادة عظيمة، لا تتوقف الآن!",
+            "إصرارك مذهل! كل يوم يقربك أكثر من هدفك الكبير!",
+            "ممتاز! الاستمرارية هي سر الأبطال، واصل التقدم!",
+            "فخور بك! خطوة ثابتة نحو النسخة الأفضل منك!",
+            "أسبوع كامل من الإنجاز! عزيمتك لا تُقهر!",
+            "تقدم رائع! أنت تثبت لنفسك أنك قادر على تحقيق المستحيل!",
+            "كل دائرة تكتمل هي شهادة على قوة إرادتك!",
+            "عشرة أيام من الالتزام! الثلث الأول انتهى بنجاح ساحق!"
+        ];
+
+        // تهيئة محرك الصوت المدمج (Web Audio API) بدون الحاجة لملفات خارجية
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSuccessSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.1);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.1 + 0.4);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + i * 0.1);
+                osc.stop(audioCtx.currentTime + i * 0.1 + 0.4);
+            });
+        }
+
+        function playGrandFinaleSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            // 1. موسيقى احتفالية (Fanfare)
+            const melody = [
+                { f: 523.25, t: 0, d: 0.15 },
+                { f: 523.25, t: 0.18, d: 0.15 },
+                { f: 523.25, t: 0.36, d: 0.15 },
+                { f: 659.25, t: 0.55, d: 0.4 },
+                { f: 587.33, t: 1.0, d: 0.2 },
+                { f: 659.25, t: 1.25, d: 0.2 },
+                { f: 783.99, t: 1.5, d: 0.8 },
+                { f: 1046.50, t: 2.35, d: 1.2 }
+            ];
+
+            melody.forEach(note => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(note.f, audioCtx.currentTime + note.t);
+                gain.gain.setValueAtTime(0.18, audioCtx.currentTime + note.t);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + note.t + note.d);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + note.t);
+                osc.stop(audioCtx.currentTime + note.t + note.d);
+            });
+
+            // 2. محاكاة صوت التصفيق الحار (Filtered White Noise Bursts)
+            const duration = 4.5;
+            const bufferSize = audioCtx.sampleRate * duration;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+
+            for (let i = 0; i < bufferSize; i++) {
+                // توليد نبضات تصفيق متداخلة
+                const clapEnvelope = Math.sin(i / 400) * Math.sin(i / 170) * Math.random();
+                data[i] = (Math.random() * 2 - 1) * Math.abs(clapEnvelope);
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1100;
+            filter.Q.value = 0.8;
+
+            const clapGain = audioCtx.createGain();
+            clapGain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+            clapGain.gain.linearRampToValueAtTime(0.5, audioCtx.currentTime + 0.3);
+            clapGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            noise.connect(filter);
+            filter.connect(clapGain);
+            clapGain.connect(audioCtx.destination);
+
+            noise.start();
+        }
+
+        function spawnStars(count = 35) {
+            const icons = ['⭐', '🌟', '✨', '🏆', '🎉'];
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = icons[Math.floor(Math.random() * (count > 50 ? icons.length : 3))];
+                star.style.left = Math.random() * 100 + 'vw';
+                star.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+                star.style.animationDelay = (Math.random() * 0.5) + 's';
+                document.body.appendChild(star);
+
+                setTimeout(() => star.remove(), 4000);
+            }
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('daysGrid');
+            grid.innerHTML = '';
+
+            for (let day = 1; day <= TOTAL_DAYS; day++) {
+                const circle = document.createElement('div');
+                circle.className = 'circle';
+                if (day === TOTAL_DAYS) circle.classList.add('day-30');
+
+                if (day <= completedDays) {
+                    circle.classList.add('completed');
+                } else if (day === completedDays + 1) {
+                    circle.classList.add('active');
+                    circle.onclick = () => openConfirmModal(day);
+                }
+
+                circle.innerHTML = `
+                    <span class="label">يوم</span>
+                    <span class="num">${day}</span>
+                `;
+                grid.appendChild(circle);
+            }
+
+            // تحديث شريط التقدم
+            const percent = Math.round((completedDays / TOTAL_DAYS) * 100);
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('statusText').textContent = `أنجزت ${completedDays} من ${TOTAL_DAYS} يوماً (${percent}%)`;
+        }
+
+        function openConfirmModal(day) {
+            selectedDay = day;
+            document.getElementById('confirmText').textContent = `هل أنت متأكد أنك أنجزت اليوم رقم (${day}) وتريد تسجيله؟`;
+            document.getElementById('confirmModal').classList.add('show');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        document.getElementById('confirmYesBtn').onclick = () => {
+            if (selectedDay === completedDays + 1) {
+                completedDays++;
+                localStorage.setItem(STORAGE_KEY, completedDays);
+                closeModal('confirmModal');
+                renderGrid();
+
+                if (completedDays === TOTAL_DAYS) {
+                    // احتفالية اليوم 30
+                    playGrandFinaleSound();
+                    spawnStars(100);
+                    document.getElementById('motivationTitle').textContent = "🏆 أسطورة! أكملت الـ 30 يوماً بنجاح! 🏆";
+                    document.getElementById('motivationText').innerHTML = 
+                        "مبارك لك هذا الإنجاز العظيم! لقد أثبتّ انضباطاً وإرادة حديدية لمدة 30 يوماً متواصلة. أنت الآن شخص أقوى وأكثر التزاماً. فخورون بك جداً! 👏🌟🎉";
+                    document.getElementById('motivationModal').classList.add('show');
+                } else {
+                    // تحفيز الأيام العادية
+                    playSuccessSound();
+                    spawnStars(35);
+                    const quote = motivationalQuotes[(completedDays - 1) % motivationalQuotes.length];
+                    document.getElementById('motivationTitle').textContent = `🌟 أحسنت! تم إنجاز اليوم ${completedDays} 🌟`;
+                    document.getElementById('motivationText').textContent = quote;
+                    document.getElementById('motivationModal').classList.add('show');
+                }
+            }
+        };
+
+        function askReset() {
+            if (completedDays === 0) return;
+            if (confirm('هل تريد حقاً مسح جميع الأيام والبدء من اليوم الأول؟')) {
+                completedDays = 0;
+                localStorage.removeItem(STORAGE_KEY);
+                renderGrid();
+            }
+        }
+
+        // تشغيل الشبكة عند فتح الصفحة
+        renderGrid();
+    </script>
+</body>
+</html>
